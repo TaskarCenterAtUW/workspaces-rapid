@@ -7256,7 +7256,8 @@
   var SHIFT_LEFT_32 = (1 << 16) * (1 << 16);
   var SHIFT_RIGHT_32 = 1 / SHIFT_LEFT_32;
   var TEXT_DECODER_MIN_LENGTH = 12;
-  var utf8TextDecoder = typeof TextDecoder === "undefined" ? null : new TextDecoder("utf-8");
+  var TEXT_DECODER_MIN_LENGTH_NON_ASCII = 32;
+  var utf8TextDecoder = new TextDecoder;
   var PBF_VARINT = 0;
   var PBF_FIXED64 = 1;
   var PBF_BYTES = 2;
@@ -7335,6 +7336,8 @@
     }
     readSVarint() {
       const num = this.readVarint();
+      if (num < 4294967296)
+        return num >>> 1 ^ -(num & 1);
       return num % 2 === 1 ? (num + 1) / -2 : num / 2;
     }
     readBoolean() {
@@ -7344,7 +7347,8 @@
       const end = this.readVarint() + this.pos;
       const pos = this.pos;
       this.pos = end;
-      if (end - pos >= TEXT_DECODER_MIN_LENGTH && utf8TextDecoder) {
+      const len = end - pos;
+      if (len >= (this.buf[pos] < 128 ? TEXT_DECODER_MIN_LENGTH : TEXT_DECODER_MIN_LENGTH_NON_ASCII)) {
         return utf8TextDecoder.decode(this.buf.subarray(pos, end));
       }
       return readUtf8(this.buf, pos, end);
@@ -7356,8 +7360,26 @@
     }
     readPackedVarint(arr = [], isSigned) {
       const end = this.readPackedEnd();
-      while (this.pos < end)
+      const buf = this.buf;
+      let pos = this.pos;
+      while (pos < end) {
+        const b0 = buf[pos];
+        if (b0 < 128) {
+          arr.push(b0);
+          pos++;
+          continue;
+        }
+        const b1 = buf[pos + 1];
+        if (b1 < 128) {
+          arr.push(b0 & 127 | b1 << 7);
+          pos += 2;
+          continue;
+        }
+        this.pos = pos;
         arr.push(this.readVarint(isSigned));
+        pos = this.pos;
+      }
+      this.pos = pos;
       return arr;
     }
     readPackedSVarint(arr = []) {
@@ -7469,60 +7491,223 @@
   }
   function readUtf8(buf, pos, end) {
     let str = "";
-    let i = pos;
-    while (i < end) {
-      const b0 = buf[i];
-      let c = null;
-      let bytesPerSequence = b0 > 239 ? 4 : b0 > 223 ? 3 : b0 > 191 ? 2 : 1;
-      if (i + bytesPerSequence > end)
-        break;
-      let b1, b2, b3;
-      if (bytesPerSequence === 1) {
-        if (b0 < 128) {
-          c = b0;
+    for (let i = pos;i < end; i++) {
+      let c = buf[i];
+      if (c > 127) {
+        const b1 = buf[i + 1] ^ 128;
+        const b2 = buf[i + 2] ^ 128;
+        if (c >= 194 && c < 224 && b1 < 64 && i + 1 < end) {
+          c = (c & 31) << 6 | b1;
+          i++;
+        } else if ((c & 240) === 224 && b1 < 64 && b2 < 64 && i + 2 < end && (c = (c & 15) << 12 | b1 << 6 | b2) >= 2048 && (c < 55296 || c > 57343)) {
+          i += 2;
+        } else {
+          return utf8TextDecoder.decode(buf.subarray(pos, end));
         }
-      } else if (bytesPerSequence === 2) {
-        b1 = buf[i + 1];
-        if ((b1 & 192) === 128) {
-          c = (b0 & 31) << 6 | b1 & 63;
-          if (c <= 127) {
-            c = null;
-          }
-        }
-      } else if (bytesPerSequence === 3) {
-        b1 = buf[i + 1];
-        b2 = buf[i + 2];
-        if ((b1 & 192) === 128 && (b2 & 192) === 128) {
-          c = (b0 & 15) << 12 | (b1 & 63) << 6 | b2 & 63;
-          if (c <= 2047 || c >= 55296 && c <= 57343) {
-            c = null;
-          }
-        }
-      } else if (bytesPerSequence === 4) {
-        b1 = buf[i + 1];
-        b2 = buf[i + 2];
-        b3 = buf[i + 3];
-        if ((b1 & 192) === 128 && (b2 & 192) === 128 && (b3 & 192) === 128) {
-          c = (b0 & 15) << 18 | (b1 & 63) << 12 | (b2 & 63) << 6 | b3 & 63;
-          if (c <= 65535 || c >= 1114112) {
-            c = null;
-          }
-        }
-      }
-      if (c === null) {
-        c = 65533;
-        bytesPerSequence = 1;
-      } else if (c > 65535) {
-        c -= 65536;
-        str += String.fromCharCode(c >>> 10 & 1023 | 55296);
-        c = 56320 | c & 1023;
       }
       str += String.fromCharCode(c);
-      i += bytesPerSequence;
     }
     return str;
   }
 
+  // modules/data/parsers/GeoJSONStreamSplitter.ts
+  var FEATURES_KEY = [102, 101, 97, 116, 117, 114, 101, 115];
+  var QUOTE = 34;
+  var BACKSLASH = 92;
+  var OPEN_BRACE = 123;
+  var CLOSE_BRACE = 125;
+  var OPEN_BRACKET = 91;
+  var CLOSE_BRACKET = 93;
+  var COMMA = 44;
+
+  class GeoJSONStreamSplitter {
+    _depth;
+    _inString;
+    _escaped;
+    _state;
+    _key;
+    _inKey;
+    _keyTooLong;
+    _partial;
+    _inFeature;
+    _ready;
+    _chunks;
+    _count;
+    constructor() {
+      this._depth = 0;
+      this._inString = false;
+      this._escaped = false;
+      this._state = "before";
+      this._key = [];
+      this._inKey = false;
+      this._keyTooLong = false;
+      this._partial = [];
+      this._inFeature = false;
+      this._ready = [];
+      this._chunks = [];
+      this._count = 0;
+    }
+    get numReady() {
+      return this._ready.length;
+    }
+    get count() {
+      return this._count;
+    }
+    get isFeatureCollection() {
+      return this._state !== "before";
+    }
+    get isDone() {
+      return this._state === "after";
+    }
+    push(chunk) {
+      if (this._state === "after" || !chunk.length)
+        return;
+      this._chunks?.push(chunk);
+      const n = chunk.length;
+      let start = this._inFeature ? 0 : -1;
+      let i = 0;
+      while (i < n) {
+        if (this._inString) {
+          if (this._escaped) {
+            this._escaped = false;
+            this._addKeyByte(chunk[i]);
+            i++;
+            continue;
+          }
+          const quote = chunk.indexOf(QUOTE, i);
+          const end = quote === -1 ? n : quote;
+          let backslashes = 0;
+          for (let j = end - 1;j >= i && chunk[j] === BACKSLASH; j--)
+            backslashes++;
+          if (this._inKey) {
+            for (let j = i;j < end; j++)
+              this._addKeyByte(chunk[j]);
+          }
+          if (quote === -1) {
+            this._escaped = backslashes % 2 === 1;
+            i = n;
+          } else if (backslashes % 2 === 1) {
+            this._addKeyByte(QUOTE);
+            i = quote + 1;
+          } else {
+            this._inString = false;
+            this._inKey = false;
+            i = quote + 1;
+          }
+          continue;
+        }
+        const c = chunk[i];
+        if (c === QUOTE) {
+          this._inString = true;
+          if (this._depth === 1 && this._state === "before") {
+            this._key.length = 0;
+            this._keyTooLong = false;
+            this._inKey = true;
+          }
+        } else if (c === OPEN_BRACE || c === OPEN_BRACKET) {
+          if (this._state === "before" && this._depth === 1 && c === OPEN_BRACKET && this._isFeaturesKey()) {
+            this._state = "features";
+            this._chunks = null;
+          } else if (this._state === "features" && this._depth === 2 && c === OPEN_BRACE) {
+            this._inFeature = true;
+            start = i;
+          }
+          this._depth++;
+        } else if (c === CLOSE_BRACE || c === CLOSE_BRACKET) {
+          this._depth--;
+          if (this._state === "features") {
+            if (this._depth === 2 && this._inFeature) {
+              this._partial.push(chunk.subarray(start, i + 1));
+              this._addReady();
+              this._inFeature = false;
+              start = -1;
+            } else if (this._depth === 1) {
+              this._state = "after";
+              return;
+            }
+          }
+        }
+        i++;
+      }
+      if (this._inFeature) {
+        this._partial.push(chunk.subarray(start === -1 ? 0 : start));
+      }
+    }
+    takeBatch(max = Infinity) {
+      const count = Math.min(max, this._ready.length);
+      if (count <= 0)
+        return null;
+      const taken = this._ready.splice(0, count);
+      let size = 2 + (count - 1);
+      for (const feature of taken)
+        size += feature.length;
+      const bytes = new Uint8Array(size);
+      let offset = 0;
+      bytes[offset++] = OPEN_BRACKET;
+      for (let k = 0;k < count; k++) {
+        if (k)
+          bytes[offset++] = COMMA;
+        bytes.set(taken[k], offset);
+        offset += taken[k].length;
+      }
+      bytes[offset] = CLOSE_BRACKET;
+      return { bytes, count };
+    }
+    wholeBytes() {
+      if (!this._chunks)
+        return null;
+      let size = 0;
+      for (const chunk of this._chunks)
+        size += chunk.length;
+      const bytes = new Uint8Array(size);
+      let offset = 0;
+      for (const chunk of this._chunks) {
+        bytes.set(chunk, offset);
+        offset += chunk.length;
+      }
+      return bytes;
+    }
+    _addKeyByte(byte) {
+      if (!this._inKey)
+        return;
+      if (this._key.length >= FEATURES_KEY.length) {
+        this._inKey = false;
+        this._keyTooLong = true;
+        return;
+      }
+      this._key.push(byte);
+    }
+    _isFeaturesKey() {
+      const key = this._key;
+      if (this._keyTooLong || key.length !== FEATURES_KEY.length)
+        return false;
+      for (let k = 0;k < key.length; k++) {
+        if (key[k] !== FEATURES_KEY[k])
+          return false;
+      }
+      return true;
+    }
+    _addReady() {
+      const parts = this._partial;
+      let feature;
+      if (parts.length === 1) {
+        feature = parts[0];
+      } else {
+        let size = 0;
+        for (const part of parts)
+          size += part.length;
+        feature = new Uint8Array(size);
+        let offset = 0;
+        for (const part of parts) {
+          feature.set(part, offset);
+          offset += part.length;
+        }
+      }
+      this._partial = [];
+      this._ready.push(feature);
+      this._count++;
+    }
+  }
   // modules/data/parsers/OsmJSONParser.ts
   class OsmJSONParser {
     types;
@@ -8445,13 +8630,232 @@
     ...networkListeners
   };
 
+  // modules/util/transfer.ts
+  var TRANSFER = Symbol("transfer");
+
+  // modules/lib/RapidDataset.worker.ts
+  var streams = new Map;
+  async function streamOpen(data) {
+    const { streamID, blob, url } = data;
+    let stream;
+    let totalBytes = 0;
+    if (blob) {
+      stream = blob.stream();
+      totalBytes = blob.size;
+    } else if (url) {
+      const response = await fetch(url);
+      if (!response.ok || !response.body) {
+        throw new Error(`${response.status} ${response.statusText}`);
+      }
+      stream = response.body;
+      if (!response.headers.get("content-encoding")) {
+        totalBytes = Number(response.headers.get("content-length")) || 0;
+      }
+    } else {
+      throw new Error("No file or url");
+    }
+    streams.set(streamID, {
+      reader: stream.getReader(),
+      splitter: new GeoJSONStreamSplitter,
+      bytesRead: 0,
+      totalBytes,
+      isRead: false
+    });
+    return { totalBytes };
+  }
+  async function streamNext(data) {
+    const { streamID, maxFeatures } = data;
+    const stream = streams.get(streamID);
+    if (!stream)
+      throw new Error(`No stream ${streamID}`);
+    const splitter = stream.splitter;
+    while (!stream.isRead && splitter.numReady < maxFeatures) {
+      const { value, done } = await stream.reader.read();
+      if (done) {
+        stream.isRead = true;
+      } else {
+        stream.bytesRead += value.length;
+        splitter.push(value);
+        if (splitter.isDone) {
+          stream.isRead = true;
+          stream.reader.cancel().catch(() => {});
+        }
+      }
+    }
+    const result = {
+      count: 0,
+      bytesRead: stream.bytesRead,
+      totalBytes: stream.totalBytes,
+      done: false
+    };
+    const batch = splitter.takeBatch(maxFeatures);
+    if (batch) {
+      result.bytes = batch.bytes;
+      result.count = batch.count;
+    }
+    if (stream.isRead && !splitter.numReady) {
+      result.done = true;
+      if (!splitter.isFeatureCollection) {
+        result.whole = splitter.wholeBytes() ?? undefined;
+      }
+    }
+    const transfer = [result.bytes?.buffer, result.whole?.buffer].filter(Boolean);
+    if (transfer.length)
+      result[TRANSFER] = transfer;
+    return result;
+  }
+  function streamClose(data) {
+    const { streamID } = data;
+    const stream = streams.get(streamID);
+    if (!stream)
+      return;
+    streams.delete(streamID);
+    if (!stream.isRead) {
+      stream.reader.cancel().catch(() => {});
+    }
+  }
+  var rapidDatasetListeners = {
+    "geojson:streamOpen": streamOpen,
+    "geojson:streamNext": streamNext,
+    "geojson:streamClose": streamClose
+  };
+
+  // modules/lib/index.worker.ts
+  var libListeners = {
+    ...rapidDatasetListeners
+  };
+
+  // modules/data/parsers/packElements.ts
+  var OWN_KEYS = new Set(["type", "id", "tags", "loc", "nodes", "members"]);
+  var TYPES = ["node", "way", "relation"];
+  function packElements(data) {
+    const strings = [];
+    const stringIDs = new Map;
+    const str = (s) => {
+      let i = stringIDs.get(s);
+      if (i === undefined) {
+        i = strings.length;
+        strings.push(s);
+        stringIDs.set(s, i);
+      }
+      return i;
+    };
+    const rest = [];
+    const types = [];
+    const ids = [];
+    const locs = [];
+    const tagEnds = [];
+    const tags = [];
+    const propEnds = [];
+    const propKeys = [];
+    const propKinds = [];
+    const propValues = [];
+    const nodeEnds = [];
+    const nodes = [];
+    const memberEnds = [];
+    const members = [];
+    for (const d of data) {
+      const type = TYPES.indexOf(d.type);
+      if (type === -1) {
+        rest.push(d);
+        continue;
+      }
+      const element = d;
+      types.push(type);
+      ids.push(str(element.id));
+      for (const [k, v] of Object.entries(element.tags ?? {})) {
+        if (typeof v !== "string")
+          return null;
+        tags.push(str(k), str(v));
+      }
+      tagEnds.push(tags.length >> 1);
+      for (const [k, v] of Object.entries(element)) {
+        if (OWN_KEYS.has(k) || v === undefined)
+          continue;
+        propKeys.push(str(k));
+        if (typeof v === "string") {
+          propKinds.push(0);
+          propValues.push(str(v));
+        } else if (typeof v === "number") {
+          propKinds.push(1);
+          propValues.push(v);
+        } else if (typeof v === "boolean") {
+          propKinds.push(v ? 2 : 3);
+          propValues.push(0);
+        } else if (v instanceof Date) {
+          propKinds.push(4);
+          propValues.push(v.getTime());
+        } else {
+          return null;
+        }
+      }
+      propEnds.push(propKeys.length);
+      if (type === 0) {
+        const loc = element.loc;
+        if (typeof loc?.[0] !== "number" || typeof loc[1] !== "number")
+          return null;
+        locs.push(loc[0], loc[1]);
+      } else if (type === 1) {
+        for (const nodeID of element.nodes) {
+          nodes.push(str(nodeID));
+        }
+        nodeEnds.push(nodes.length);
+      } else {
+        for (const member of element.members) {
+          members.push(str(member.id), str(member.type), str(member.role));
+        }
+        memberEnds.push(members.length / 3);
+      }
+    }
+    const stringEnds = new Uint32Array(strings.length);
+    let end = 0;
+    for (let i = 0;i < strings.length; i++) {
+      end += strings[i].length;
+      stringEnds[i] = end;
+    }
+    const packed = {
+      strings: strings.join(""),
+      stringEnds,
+      types: Uint8Array.from(types),
+      ids: Uint32Array.from(ids),
+      locs: Float64Array.from(locs),
+      tagEnds: Uint32Array.from(tagEnds),
+      tags: Uint32Array.from(tags),
+      propEnds: Uint32Array.from(propEnds),
+      propKeys: Uint32Array.from(propKeys),
+      propKinds: Uint8Array.from(propKinds),
+      propValues: Float64Array.from(propValues),
+      nodeEnds: Uint32Array.from(nodeEnds),
+      nodes: Uint32Array.from(nodes),
+      memberEnds: Uint32Array.from(memberEnds),
+      members: Uint32Array.from(members)
+    };
+    return { packed, rest };
+  }
+  function packedBuffers(packed) {
+    const buffers = [];
+    for (const value of Object.values(packed)) {
+      if (ArrayBuffer.isView(value))
+        buffers.push(value.buffer);
+    }
+    return buffers;
+  }
+
   // modules/services/OsmService.worker.ts
   var osmJsonParser2 = new OsmJSONParser;
   var osmXmlParser2 = new OsmXMLParser;
   async function fetchAndParse2(data, signal) {
     const { url, init, format, parserOptions } = data;
     const parser = format === "json" ? osmJsonParser2 : osmXmlParser2;
-    return fetchEnvelope(fetch, url, { ...init, signal }, async (response) => parser.parse(await utilFetchResponse(response), parserOptions));
+    const env = await fetchEnvelope(fetch, url, { ...init, signal }, async (response) => parser.parse(await utilFetchResponse(response), parserOptions));
+    const result = env.ok ? env.value : undefined;
+    const packing = result ? packElements(result.data) : null;
+    if (result && packing) {
+      result.data = packing.rest;
+      result.packed = packing.packed;
+      env[TRANSFER] = packedBuffers(packing.packed);
+    }
+    return env;
   }
   var osmServiceListeners = {
     "osmService:fetchAndParse": fetchAndParse2
@@ -8469,7 +8873,7 @@
     listeners.set(listenerID, listener);
   }
   registerListener("ping", (data) => data);
-  var available = { ...coreListeners, ...serviceListeners };
+  var available = { ...coreListeners, ...libListeners, ...serviceListeners };
   for (const [listenerID, listener] of Object.entries(available)) {
     registerListener(listenerID, listener);
   }
@@ -8493,7 +8897,8 @@
     }
     try {
       const result = await listener(data, controller.signal);
-      self.postMessage({ id, result });
+      const transfer = result?.[TRANSFER] ?? [];
+      self.postMessage({ id, result }, { transfer });
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
       self.postMessage({ id, error: message });
@@ -8503,5 +8908,5 @@
   };
 })();
 
-//# debugId=4368DADC0CFCB5F164756E2164756E21
+//# debugId=8E00217B0194D3DA64756E2164756E21
 //# sourceMappingURL=rapid-worker.js.map
