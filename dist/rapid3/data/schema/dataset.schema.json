@@ -1,0 +1,275 @@
+{
+  "$id": "dataset.schema.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "RapidDataset",
+  "description": "A Rapid dataset definition: third party data that the user can review and add to OpenStreetMap. The datasetID is the key the definition is stored under. A dataset without a serviceID is loaded by Rapid from its sourceUrl. (This schema is still changing along with the conflation work.)",
+  "type": "object",
+  "properties": {
+    "id": {
+      "description": "The datasetID. Optional here, since it's the key the definition is stored under; if present, it must match that key.",
+      "type": "string"
+    },
+    "serviceID": {
+      "description": "The service that provides this dataset's data (e.g. 'mapwithai', 'esri', 'overture'). Omit it for a dataset that Rapid loads from its sourceUrl.",
+      "type": "string"
+    },
+    "spatialID": {
+      "description": "Identifier for the spatial cache where the data is stored. Defaults to one derived from the serviceID and datasetID.",
+      "type": "string"
+    },
+    "label": {
+      "description": "Display name for the dataset (used when labelStringID isn't set or can't be localized).",
+      "type": "string"
+    },
+    "labelStringID": {
+      "description": "Localization string ID for the display name.",
+      "type": "string"
+    },
+    "description": {
+      "description": "Longer description of the dataset (used when descriptionStringID isn't set or can't be localized).",
+      "type": "string"
+    },
+    "descriptionStringID": {
+      "description": "Localization string ID for the description.",
+      "type": "string"
+    },
+    "categories": {
+      "description": "Free-text keywords used to filter the dataset catalog (e.g. 'buildings', 'footways', 'featured', 'preview').",
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "color": {
+      "description": "Display color for this dataset's features, as a CSS hex color (e.g. '#da26d3').",
+      "type": "string",
+      "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+    },
+    "dataUsed": {
+      "description": "Source attribution strings, added to the changeset when features from this dataset are accepted.",
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "extent": {
+      "description": "Bounding extent of the dataset, as [[minLon, minLat], [maxLon, maxLat]].",
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": { "type": "number" },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "sourceUrl": {
+      "description": "URL for the data (currently .geojson, .json, .gpx, or .kml).",
+      "type": "string"
+    },
+    "sourceFileID": {
+      "description": "ID of a file stored in the browser's database. Only meaningful in the browser that stored the file.",
+      "type": "string"
+    },
+    "itemUrl": {
+      "description": "URL for a page with more information about this dataset.",
+      "type": "string"
+    },
+    "licenseUrl": {
+      "description": "URL for the license governing use of this dataset.",
+      "type": "string"
+    },
+    "thumbnailUrl": {
+      "description": "URL for a thumbnail image. Defaults to one chosen from the categories.",
+      "type": "string"
+    },
+    "beta": {
+      "description": "Whether this is a beta/preview dataset. Defaults to true if categories includes 'preview'.",
+      "type": "boolean"
+    },
+    "featured": {
+      "description": "Whether this dataset is featured in the catalog. Defaults to true if categories includes 'featured'.",
+      "type": "boolean"
+    },
+    "hidden": {
+      "description": "Whether this dataset is hidden from the catalog (e.g. walkthrough data).",
+      "type": "boolean"
+    },
+    "conflated": {
+      "description": "Whether to match this dataset against OpenStreetMap in the browser, using the rules in `conflation`. The user can switch it off to see the raw data.",
+      "type": "boolean"
+    },
+    "conflation": {
+      "description": "Settings for matching this dataset against OpenStreetMap in the browser.",
+      "$ref": "#/definitions/conflation"
+    },
+    "clean": {
+      "description": "How the features are cleaned as they're loaded, before they're transformed. Only data that Rapid loads itself, from a file or a URL.",
+      "$ref": "#/definitions/clean"
+    },
+    "idField": {
+      "description": "The source attribute that identifies features: Rapid remembers what the user accepted or ignored by its values. It's picked when the dataset is added, and doesn't change. A definition without one takes the dictionary's isID attribute.",
+      "type": "string"
+    },
+    "dictionary": {
+      "description": "Data dictionary: how the source attributes become OpenStreetMap tags.",
+      "$ref": "#/definitions/dictionary"
+    }
+  },
+  "additionalProperties": false,
+
+  "definitions": {
+    "clean": {
+      "type": "object",
+      "properties": {
+        "mergeMeters": {
+          "description": "Points of a line or an area closer than this to the one before are merged into it, in meters. A line's ends stay. 0 merges nothing. Left out: 0.1.",
+          "type": "number",
+          "minimum": 0,
+          "default": 0.1
+        },
+        "minLineMeters": {
+          "description": "Lines shorter than this are left out, in meters. 0 leaves none out. Left out: 0.2.",
+          "type": "number",
+          "minimum": 0,
+          "default": 0.2
+        },
+        "minAreaMeters": {
+          "description": "Areas smaller than this are left out, in square meters. 0 leaves none out. Left out: 0.04.",
+          "type": "number",
+          "minimum": 0,
+          "default": 0.04
+        }
+      },
+      "additionalProperties": false
+    },
+    "conflation": {
+      "type": "object",
+      "properties": {
+        "showMatched": {
+          "description": "Whether to show features that are already mapped (muted), instead of hiding them.",
+          "type": "boolean"
+        },
+        "rules": {
+          "description": "Rules for when a source feature is the same as an OpenStreetMap feature. Any one rule is enough.",
+          "type": "array",
+          "items": { "$ref": "#/definitions/conflationRule" }
+        },
+        "joinEnds": {
+          "description": "Whether an end of a new source line connects to a line of its own kind that it stops at: a path to a path, a road to a road, within 3 meters. Left out: true.",
+          "type": "boolean",
+          "default": true
+        },
+        "joinCrossings": {
+          "description": "Whether a new source line connects to the lines that it crosses, as the fix of the crossing ways validator would connect them. Left out: true.",
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "additionalProperties": false
+    },
+
+    "conflationRule": {
+      "description": "A rule for when a source feature is the same as an OpenStreetMap feature. Every condition in the rule must hold.",
+      "type": "object",
+      "properties": {
+        "source": {
+          "description": "Which source features this rule tests.",
+          "$ref": "#/definitions/conflationSide"
+        },
+        "target": {
+          "description": "Which OpenStreetMap features this rule compares them with.",
+          "$ref": "#/definitions/conflationSide"
+        },
+        "sameKeys": {
+          "description": "Tag keys whose values must be the same on both features. A value that is a list (`9;11;13`) agrees with any of its items.",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "samePreset": {
+          "description": "Whether both features must be the same kind of thing: the presets that their tags match are the same, or forms of the same preset. The source's tags are the ones it gets from the data mapping.",
+          "type": "boolean"
+        },
+        "sameDist": {
+          "description": "Distance in meters within which the features are the same.",
+          "type": "number",
+          "minimum": 0
+        },
+        "sameAngle": {
+          "description": "Largest difference in direction, in degrees, for lines to be the same.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 180
+        },
+        "minOverlap": {
+          "description": "Least overlap for areas: the share (0-1) of the source's area that the targets cover together.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": ["source", "target", "sameDist"],
+      "additionalProperties": false
+    },
+
+    "conflationSide": {
+      "type": "object",
+      "properties": {
+        "geometry": {
+          "description": "The geometry type on this side.",
+          "type": "string",
+          "enum": ["point", "line", "area"]
+        },
+        "props": {
+          "description": "Property conditions on this side. All must match.",
+          "type": "array",
+          "items": { "$ref": "matcher.schema.json" }
+        }
+      },
+      "required": ["geometry"],
+      "additionalProperties": false
+    },
+
+    "dictionary": {
+      "type": "object",
+      "properties": {
+        "transforms": {
+          "description": "The source attributes, and what happens to each when a feature is accepted. Applied in order.",
+          "type": "array",
+          "items": { "$ref": "#/definitions/transform" }
+        }
+      },
+      "additionalProperties": false
+    },
+
+    "transform": {
+      "type": "object",
+      "properties": {
+        "order": {
+          "description": "The order to apply this transform.",
+          "type": "number"
+        },
+        "function": {
+          "description": "'ignore' drops the source attribute, 'copy' copies its value to the target tag, 'constant' sets the target tag to a fixed value (params).",
+          "type": "string",
+          "enum": ["ignore", "copy", "constant"]
+        },
+        "source": {
+          "description": "The source attribute name.",
+          "type": "string"
+        },
+        "target": {
+          "description": "The target tag key.",
+          "type": "string"
+        },
+        "params": {
+          "description": "Parameters for the function (e.g. the value for 'constant').",
+          "type": "string"
+        },
+        "isID": {
+          "description": "Whether this source attribute identifies the feature. The dataset's idField takes its place: a definition without an idField takes this attribute as its idField.",
+          "type": "boolean"
+        }
+      },
+      "required": ["order", "function"],
+      "additionalProperties": false
+    }
+  }
+}
