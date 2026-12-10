@@ -830,7 +830,8 @@
     "redo": {
       "title": "Redo",
       "tooltip": "Redo: {action}",
-      "nothing": "Nothing to redo."
+      "nothing": "Nothing to redo.",
+      "return_view": "Return to where you were."
     },
     "tooltip_keyhint": "Key:",
     "translate": {
@@ -844,6 +845,12 @@
     "login": "Log In",
     "logout": "Log Out",
     "loading_auth": "Connecting to OpenStreetMap...",
+    "startup_error": {
+      "title": "Rapid couldn't start",
+      "timeout": "A file that Rapid needs took too long to arrive. Check your internet connection, then try again.",
+      "failed": "Something went wrong while Rapid was starting. Check your internet connection, then try again.",
+      "retry": "Try again"
+    },
     "report_a_bug": "Report a bug",
     "help_translate": "Help translate",
     "example": "Example:",
@@ -859,8 +866,11 @@
         "offline": "The OpenStreetMap API is offline. Your edits are safe locally. Please come back later.",
         "readonly": "The OpenStreetMap API is currently read-only. You can continue editing, but must wait to save your changes.",
         "ratelimit": "You have downloaded too much data from OpenStreetMap. Please try again in {seconds} seconds or switch accounts.",
-        "local_storage_full": "You have made too many edits to back up. Consider saving your changes now.",
-        "contextlost": "The graphics system has encountered a problem.  Rapid will try to continue with reduced quality."
+        "backup_failed": "Rapid couldn't back up your recent edits. Your browser's storage may be full. Consider saving your changes now.",
+        "storage_unavailable": "Browser storage unavailable. Your work in this session will not be backed up.",
+        "storage_blocked": "An older version of Rapid is running in another tab. Please close all tabs and start Rapid again to upgrade.",
+        "storage_closed": "A newer version of Rapid is running in another tab. Your work in this tab will not be backed up until you reload it.",
+        "contextlost": "The graphics system has encountered a problem. Rapid will try to continue with reduced quality."
       },
       "dismiss": "Dismiss",
       "retry": "Retry"
@@ -932,7 +942,67 @@
         "location": "Location",
         "metric": "Metric",
         "imperial": "Imperial",
-        "node_count": "Number of nodes"
+        "points": "Points"
+      },
+      "rendering": {
+        "title": "Rendering",
+        "frames": "Frames",
+        "frames_drawn": "{frames} in the last second",
+        "frames_held": "{frames} in the last second, {held} with a pass held back",
+        "app": "APP",
+        "draw": "DRAW",
+        "gpu": "GPU",
+        "milliseconds": "{ms} ms",
+        "features": "Features",
+        "features_shown": "{visible} of {total} shown",
+        "layers": "Slowest layers (ms)",
+        "kept": "Layers kept (frames)",
+        "waiting": "Waiting for a later frame",
+        "instructions": "Pixi instructions",
+        "groups": "Render groups",
+        "groups_rebuilt": "{rebuilt} of {total} rebuilt",
+        "webgl": "WebGL calls",
+        "scheduler": "Scheduler",
+        "show_details": "Show GPU Details",
+        "hide_details": "Hide GPU Details"
+      },
+      "debugging": {
+        "title": "Debugging",
+        "views": {
+          "none": "Off",
+          "conflation": "Conflation",
+          "label": "Label placement"
+        },
+        "legend": {
+          "conflation": {
+            "tests": {
+              "title": "Match tests",
+              "point": "Point: the circle shows how far it looks for a match",
+              "line": "Line: the lines across it show how far it looks, to each side",
+              "area": "Area: the number beside its square is how much of it OSM covers"
+            },
+            "results": {
+              "title": "Match results",
+              "matched": "Matched existing OSM data",
+              "unmatched": "Did not match (the data is new)",
+              "absorbed": "Did not match (too short to count as new)",
+              "unknown": "Untested (OSM data isn't loaded)"
+            },
+            "details": {
+              "title": "Other details",
+              "join": "Join point, where a line connects to an OSM way",
+              "cut": "Cut point, where a line is split into stretches",
+              "search": "How far a cut looks for somewhere to join",
+              "link": "What a point matched"
+            }
+          },
+          "label": {
+            "ok": "Room for a label",
+            "collision": "Taken by another label, or by something labels avoid",
+            "short": "Too short for the label",
+            "bendy": "Bends too much for the label"
+          }
+        }
       }
     },
     "geometry": {
@@ -1137,6 +1207,14 @@
       "measurement_panel": {
         "title": "Show Measurement Panel",
         "tooltip": "Show geometry values for the selection."
+      },
+      "rendering_panel": {
+        "title": "Show Rendering Panel",
+        "tooltip": "Show how long the map takes to draw."
+      },
+      "debugging_panel": {
+        "title": "Show Debugging Panel",
+        "tooltip": "Show what the map works out behind the scenes, such as how conflation matches data."
       },
       "style_options": "Style Options",
       "autohidden": "These features have been automatically hidden because too many would be shown on the screen.  You can zoom in to edit them.",
@@ -1375,7 +1453,11 @@
       "edits": "{n} edits",
       "unknown_date": "Unknown date",
       "unknown_location": "Unknown location",
-      "no_storage": "Heads up — permanent storage isn't available right now (for example in a private window). You can keep working, but your edits won't be saved when you close Rapid."
+      "no_storage": "Heads up — permanent storage isn't available right now (for example in a private window). You can keep working, but your edits won't be saved when you close Rapid.",
+      "failed": "Couldn't restore your edits, because OpenStreetMap couldn't be reached. They're still saved, so you can try again after reloading Rapid.",
+      "left_out": "Some of your edits weren't restored, because the map data they changed has been removed from OpenStreetMap.",
+      "uploading": "Rapid couldn't tell whether these edits were uploaded, so some of them may already be on OpenStreetMap. Check the changeset before restoring, so they aren't uploaded twice.",
+      "view_changeset": "View changeset {id}"
     },
     "save": {
       "help": "Review your changes and upload them to OpenStreetMap, making them visible to other users.",
@@ -1383,6 +1465,9 @@
       "error": "Errors occurred while trying to save",
       "status_code": "Server returned status code {code}",
       "unknown_error_details": "Please ensure you are connected to the internet.",
+      "upload_failed": "The connection to OpenStreetMap was lost while uploading, and your changes weren't saved there. They're still here, so you can try again.",
+      "upload_unknown": "The connection to OpenStreetMap was lost while uploading, and Rapid can't tell whether your changes were saved there. Your changes are backed up. Reload Rapid once OpenStreetMap is reachable again: Rapid will check, and offer to restore them if they weren't saved.",
+      "upload_unknown_kept": "The connection to OpenStreetMap was lost while uploading, and Rapid can't tell whether your changes were saved there. Check your changeset on OpenStreetMap before uploading again, so your changes aren't uploaded twice.",
       "uploading": "Uploading changes to OpenStreetMap...",
       "conflict_progress": "Checking for conflicts: {num} of {total}",
       "unsaved_changes": "You have unsaved changes",
@@ -1395,6 +1480,9 @@
         "delete": "Leave Deleted",
         "download_changes": "Or download osmChange file",
         "done": "All conflicts resolved!",
+        "annotation": "Merged changes from other mappers.",
+        "redacted": "The version of this feature you edited has since been removed from OpenStreetMap, so your changes to it can't be uploaded.",
+        "unresolved": "OpenStreetMap still reports a conflict that Rapid couldn't resolve. Your changes are still here, and you can download them as an osmChange file from the list of changes.",
         "help": "Another user changed some of the same map features you changed. Click on each feature below for more details about the conflict, and choose whether to keep your changes or the other user's changes."
       }
     },
@@ -1405,6 +1493,7 @@
     "merge_remote_changes": {
       "conflict": {
         "deleted": "This feature has been deleted by {user}.",
+        "deleted_locally": "{user} changed this feature, but you deleted it.",
         "location": "This feature was moved by both you and {user}.",
         "nodelist": "Nodes were changed by both you and {user}.",
         "memberlist": "Relation members were changed by both you and {user}.",
@@ -1431,7 +1520,7 @@
     },
     "splash": {
       "welcome": "Welcome to {rapidicon} {version}!",
-      "text": "Rapid is a friendly but powerful editor for OpenStreetMap, a free map of the world. If this is your first time here, click the button below to start the tutorial. Anyone can be a mapper!\n\nFor more information visit our [changelog](https://github.com/facebook/Rapid/blob/main/CHANGELOG.md#whats-new) and [issue tracker](https://github.com/facebook/Rapid/issues) on GitHub. Happy Mapping! 👍",
+      "text": "Rapid is a friendly but powerful editor for OpenStreetMap, a free map of the world. If this is your first time here, click the button below to start the tutorial. Anyone can be a mapper!\n\nHappy Mapping! 👍",
       "privacy_update": "*Our privacy policy has recently been updated.*",
       "privacy": "By using this software, you agree to do so in accordance with the [Rapid privacy policy](https://github.com/facebook/Rapid/blob/main/PRIVACY.md).",
       "walkthrough": "Start the Tutorial",
@@ -1533,10 +1622,6 @@
         "label": "Rapid Power User Features",
         "description": "for Rapid Insiders"
       },
-      "autoConnect": {
-        "label": "Autoconnect on Accept",
-        "description": "Accepted new features are automatically connected to existing features"
-      },
       "previewDatasets": {
         "label": "Show preview datasets",
         "description": "Preview datasets are still in review and not available for all users"
@@ -1620,6 +1705,11 @@
         "example_xyz": "https://example.com/{z}/{x}/{y}.mvt?access_token=123",
         "example_pmtiles": "https://example.com/buildings.pmtiles",
         "placeholder": "Enter a url"
+      },
+      "progress": {
+        "read": "Reading the data…",
+        "load": "Loading features: {done} of {total}",
+        "load_count": "Loading features: {done}"
       }
     },
     "rapid_dataset_settings": {
@@ -1627,12 +1717,18 @@
       "delete": {
         "label": "Delete Dataset",
         "heading": "Are you sure?",
-        "instructions": "This dataset will be removed from the Rapid menu and dataset catalog.  Any stored settings and data mapping will be removed too.",
+        "instructions": "This dataset will be removed from the Rapid menu and dataset catalog.  Its stored settings will be removed too.",
         "ok": "Yes, delete it",
         "cancel": "No, keep it"
       },
-      "details": {
-        "heading": "Dataset Details",
+      "source": {
+        "heading": "Source",
+        "about": "Where this dataset comes from, what it is called, and how it looks in the list of datasets.",
+        "locked": "These details can not be changed because this dataset is provided by {name}. You can still choose its color.",
+        "summary": {
+          "file": "From a file",
+          "url": "From a URL"
+        },
         "fields": {
           "serviceid": {
             "label": "Service ID"
@@ -1645,6 +1741,10 @@
           },
           "datasetid": {
             "label": "Dataset ID"
+          },
+          "idfield": {
+            "label": "ID Field",
+            "placeholder": "None: Rapid tells features apart by what's in them"
           },
           "name": {
             "label": "Dataset Name",
@@ -1660,24 +1760,72 @@
           }
         }
       },
-      "conflation": {
-        "heading": "Conflation Settings",
-        "instruction": "This section controls how new data is merged or filtered where it overlaps existing data.",
-        "conflation": {
-          "label": "Conflation?"
+      "flow": {
+        "heading": "Data Flow",
+        "instruction": "These are the steps that the dataset's features go through, in order. Choose a step to set it up.",
+        "needs_fixing": "Something in this step needs fixing.",
+        "steps": {
+          "source": "Source",
+          "clean": "Clean",
+          "transform": "Transform",
+          "match": "Match",
+          "filter": "Filter",
+          "accept": "Accept"
         }
       },
-      "dictionary": {
-        "heading": "Data Mapping",
-        "instruction": "This section controls how Rapid accepts new data from this dataset.",
-        "locked": "This section is locked because this dataset is provided by {name}.",
-        "is_missing": "There is no data mapping for this dataset. Rapid can still show the data, but you will not be able to accept it.",
-        "add_data_mapping": "To get started, you can:",
-        "default_data_mapping": "Create a default data mapping (copy all)",
-        "detect_data_mapping": "Detect the fields present in the data",
-        "is_default": "This is a default data mapping - it simply copies all source attributes into target tags.",
+      "rules": {
+        "add_rule": "Add Rule",
+        "restore_defaults": "Restore Defaults",
+        "conditions": {
+          "placeholder": "any tags",
+          "title": "The tags a feature must have for this rule, such as: highway=footway,path & foot!=no & !tunnel"
+        }
+      },
+      "clean": {
+        "heading": "Clean",
+        "about": "Fix issues with the data before anything else sees it. Changing these settings loads the data again. What you have already accepted or ignored is kept.",
+        "locked": "This step is not available because this dataset is provided by {name}. Rapid only cleans data that it loads from a file or a URL.",
+        "summary": {
+          "unavailable": "Not available",
+          "off": "Off",
+          "merge": "Merges points",
+          "leave_out": "Drops small ones",
+          "both": "Merges, drops"
+        },
+        "fields": {
+          "merge": {
+            "label": "Merge points closer than",
+            "help": "Points of a line or an area that are this close to the point before them are merged into it, so the feature has no tiny segments that point the wrong way. The ends of a line stay where they are. Rapid's validator warns about points on a path closer than 0.1 m. Leave it empty or 0 to merge nothing."
+          },
+          "minline": {
+            "label": "Exclude lines shorter than",
+            "help": "Leave it empty or 0 to keep every line. Some very short lines are real: a short connector between a sidewalk and a curb ramp can carry information about the ramp."
+          },
+          "minarea": {
+            "label": "Exclude areas smaller than",
+            "help": "Leave it empty or 0 to keep every area."
+          }
+        }
+      },
+      "transform": {
+        "heading": "Transform",
+        "about": "Convert the attributes of this data into OpenStreetMap tags. The steps after this one use the target tags, not the source attributes. These will be the tags that the feature gets when you add it to the map.",
+        "locked": "This step is locked because this dataset is provided by {name}.",
+        "is_missing": "There is no transform for this dataset. Rapid can still show the data, but you will not be able to accept it.",
+        "add_transform": "To get started, you can:",
+        "default_transform": "Copy every attribute as-is (for source data that already uses OpenStreetMap tags).",
+        "detect_transform": "Detect the attributes present in the data, and make a row for each.",
+        "is_default": "This transform copies every attribute as-is. This is the default setting for source data that already uses OpenStreetMap's tags.",
         "add_more": "Add More",
         "remove_all": "Remove All",
+        "summary": {
+          "none": "Not set up",
+          "default": "Copies everything",
+          "rows": {
+            "one": "{n} row",
+            "other": "{n} rows"
+          }
+        },
         "fields": {
           "order": {
             "label": "Order"
@@ -1699,6 +1847,144 @@
           },
           "params": {
             "label": "Parameters"
+          }
+        },
+        "help": {
+          "copy": {
+            "term": "copy",
+            "help": "Copies the tag value from the source. The target tag can have a different name than the source."
+          },
+          "constant": {
+            "term": "constant",
+            "help": "Assigns a constant tag to every feature. Enter the tag value in the Parameters field."
+          },
+          "ignore": {
+            "term": "ignore",
+            "help": "Leaves the attribute out."
+          },
+          "order": {
+            "term": "Order",
+            "help": "Rows are applied in order. A later row can override a tag that an earlier one set."
+          },
+          "isid": {
+            "term": "ID?",
+            "help": "Marks this attribute as a unique identifier (for example OBJECTID or GUID). Only one attribute can be the identifier. Rapid uses this identifier to remember which data is accepted or ignored."
+          }
+        }
+      },
+      "match": {
+        "heading": "Match",
+        "about": "Compare the incoming data against what is already on the map, to tell what is new from what is already mapped. Lines will be tested along their length and cut into new or already mapped sections.",
+        "conflated": {
+          "label": "Enable matching (conflation)",
+          "help": "When enabled, data from this dataset will be matched against data already on the base map."
+        },
+        "rules_heading": "Rules",
+        "rules_instruction": "If the conditions on a row are met, the source and target are considered the same feature. Rule testing stops after any one rule matches.",
+        "no_rules": "There are no match rules, so nothing will be matched (all incoming data will be considered new).",
+        "summary": {
+          "off": "Off",
+          "none": "No rules",
+          "rules": {
+            "one": "{n} rule",
+            "other": "{n} rules"
+          }
+        },
+        "fields": {
+          "source": {
+            "label": "Source"
+          },
+          "target": {
+            "label": "Target"
+          },
+          "samekeys": {
+            "label": "Same Tags",
+            "placeholder": "e.g. highway"
+          },
+          "samepreset": {
+            "label": "Same Kind"
+          },
+          "samedist": {
+            "label": "Same Distance (m)"
+          },
+          "sameangle": {
+            "label": "Same Angle (°)"
+          },
+          "minoverlap": {
+            "label": "Overlap (%)"
+          }
+        },
+        "help": {
+          "sides": {
+            "term": "Source, Target",
+            "help": "Which features the row is about: points, lines or areas."
+          },
+          "conditions": {
+            "term": "any tags",
+            "help": "Under each, the tags that the feature must have. Leave it empty for any. Write them like highway=footway,path & foot!=no & !tunnel (one of several values, not a value, no such tag)."
+          },
+          "samekeys": {
+            "term": "Same Tags",
+            "help": "Tags that must have the same value on both. With highway, a footway only matches a footway. A list of values (9;11;13) counts if one of them is the same."
+          },
+          "samepreset": {
+            "term": "Same Kind",
+            "help": "Both are the same kind of thing, such as a footway or a cafe. A sidewalk and a crossing are both footways; a path is not."
+          },
+          "samedist": {
+            "term": "Same Distance",
+            "help": "How far apart the two features may be, in meters. For a line, it is how far to the side."
+          },
+          "sameangle": {
+            "term": "Same Angle",
+            "help": "For lines, how much their directions may differ, in degrees."
+          },
+          "minoverlap": {
+            "term": "Overlap",
+            "help": "For areas, how much of their surface must overlap, in percent."
+          }
+        }
+      },
+      "filter": {
+        "heading": "Filter",
+        "about": "Choose which features of this dataset are shown on the map.",
+        "not_matching": "Match is turned off, so nothing is known to be mapped already and every feature is shown.",
+        "showmatched": {
+          "label": "Show features that are already mapped",
+          "help": "Rapid normally shows only what is new. Turn this on to also see the features, and the stretches of lines, that Match found on the map already. It is a good way to check the Match rules."
+        },
+        "summary": {
+          "new_only": "New only",
+          "everything": "Shows all"
+        }
+      },
+      "accept": {
+        "heading": "Accept",
+        "about": "What happens when you add a feature to the map. New lines can be connected to existing lines, so that they form a complete network.",
+        "no_transform": "This dataset has no Transform yet, so its features can not be accepted.",
+        "joinends": {
+          "label": "Connect the ends of a new line",
+          "help": "An end of the new line that stops within 3 meters of a line of its own kind is moved onto it: a path joins paths (a sidewalk, a crossing, a cycleway, steps), and a road joins roads. It joins a line that it arrives at, not one that it runs beside, and it uses a point that is already there before it makes a new one."
+        },
+        "joincrossings": {
+          "label": "Connect a new line where it crosses another line",
+          "help": "The two lines get a shared point where they cross, and a crossing where a path crosses a street. This is the fix that the Crossing Ways issue offers, so a bridge or a tunnel is left alone."
+        },
+        "summary": {
+          "no_transform": "Needs a transform",
+          "none": "Joins nothing",
+          "both": "Ends, crossings",
+          "ends": "Ends only",
+          "crossings": "Crossings only"
+        },
+        "help": {
+          "continues": {
+            "term": "Always",
+            "help": "Where a new stretch carries on from a line that is already mapped, it is joined to that line, whatever is chosen here. That needs Match: these two switches don't."
+          },
+          "short_of_a_road": {
+            "term": "Never",
+            "help": "An end that stops short of a road, such as a sidewalk at a driveway, is left where it is. The Almost Junction issue offers to connect it, or to mark it as an end."
           }
         }
       }
@@ -3576,15 +3862,26 @@
         "toggle_measurement_card": {
           "label": "Toggle measurement panel",
           "key": "M"
+        },
+        "toggle_rendering_card": {
+          "label": "Toggle rendering panel",
+          "key": "F"
+        },
+        "toggle_debugging_card": {
+          "label": "Toggle debugging panel",
+          "key": "D"
         }
       }
     },
     "units": {
+      "inches": "{quantity} in",
       "feet": "{quantity} ft",
       "miles": "{quantity} mi",
       "square_feet": "{quantity} sq ft",
       "square_miles": "{quantity} sq mi",
       "acres": "{quantity} ac",
+      "millimeters": "{quantity} mm",
+      "centimeters": "{quantity} cm",
       "meters": "{quantity} m",
       "kilometers": "{quantity} km",
       "square_meters": "{quantity} m²",

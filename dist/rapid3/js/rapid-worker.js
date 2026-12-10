@@ -18,7 +18,7 @@
         return cached;
     }
     target = mod != null ? __create(__getProtoOf(mod)) : {};
-    const to = isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target;
+    const to = isNodeMode || !mod || !mod.__esModule || !__hasOwnProp.call(mod, "default") ? __defProp(target, "default", { value: mod, enumerable: true }) : target;
     if (mod && typeof mod === "object" || typeof mod === "function") {
       for (let key of __getOwnPropNames(mod))
         if (!__hasOwnProp.call(to, key))
@@ -1381,8 +1381,8 @@
         }
       }
       if (isDocTypeNode(node)) {
-        let hasDoctypeChildThatIsNotChild = function(node2) {
-          return isDocTypeNode(node2) && node2 !== child;
+        let hasDoctypeChildThatIsNotChild = function(node) {
+          return isDocTypeNode(node) && node !== child;
         };
         if (find(parentChildNodes, hasDoctypeChildThatIsNotChild)) {
           throw new DOMException(DOMException.HIERARCHY_REQUEST_ERR, "Only one doctype is allowed");
@@ -4495,16 +4495,16 @@
           return String.fromCharCode(code);
         }
       }
-      function entityReplacer(a2) {
-        var complete = a2[a2.length - 1] === ";" ? a2 : a2 + ";";
-        if (!isHTML && complete !== a2) {
+      function entityReplacer(a) {
+        var complete = a[a.length - 1] === ";" ? a : a + ";";
+        if (!isHTML && complete !== a) {
           errorHandler.error("EntityRef: expecting ;");
-          return a2;
+          return a;
         }
         var match = g.Reference.exec(complete);
         if (!match || match[0].length !== complete.length) {
-          errorHandler.error("entity not matching Reference production: " + a2);
-          return a2;
+          errorHandler.error("entity not matching Reference production: " + a);
+          return a;
         }
         var k = complete.slice(1, -1);
         if (hasOwn(entityMap, k)) {
@@ -4512,16 +4512,16 @@
         } else if (k.charAt(0) === "#") {
           return fixedFromCharCode(parseInt(k.substring(1).replace("x", "0x")));
         } else {
-          errorHandler.error("entity not found:" + a2);
-          return a2;
+          errorHandler.error("entity not found:" + a);
+          return a;
         }
       }
-      function appendText(end2) {
-        if (end2 > start) {
-          var xt = source.substring(start, end2).replace(ENTITY_REG, entityReplacer);
+      function appendText(end) {
+        if (end > start) {
+          var xt = source.substring(start, end).replace(ENTITY_REG, entityReplacer);
           locator && position(start);
-          domBuilder.characters(xt, 0, end2 - start);
-          start = end2;
+          domBuilder.characters(xt, 0, end - start);
+          start = end;
         }
       }
       var lineStart = 0;
@@ -4675,14 +4675,14 @@
       return t;
     }
     function parseElementStartPart(source, start, el, currentNSMap, entityReplacer, errorHandler, isHTML) {
-      function addAttribute(qname, value2, startIndex) {
+      function addAttribute(qname, value, startIndex) {
         if (hasOwn(el.attributeNames, qname)) {
           return errorHandler.fatalError("Attribute " + qname + " redefined");
         }
-        if (!isHTML && value2.indexOf("<") >= 0) {
+        if (!isHTML && value.indexOf("<") >= 0) {
           return errorHandler.fatalError("Unescaped '<' not allowed in attributes values");
         }
-        el.addValue(qname, value2.replace(/[\t\n\r]/g, " ").replace(ENTITY_REG, entityReplacer), startIndex);
+        el.addValue(qname, value.replace(/[\t\n\r]/g, " ").replace(ENTITY_REG, entityReplacer), startIndex);
       }
       var attrName;
       var value;
@@ -4989,15 +4989,15 @@
       };
     }
     function parseDoctypeInternalSubset(p, errorHandler) {
-      function parsePI(p2, errorHandler2) {
-        var match = g.PI.exec(p2.substringFromIndex());
+      function parsePI(p, errorHandler) {
+        var match = g.PI.exec(p.substringFromIndex());
         if (!match) {
-          return errorHandler2.fatalError("processing instruction is not well-formed at position " + p2.getIndex());
+          return errorHandler.fatalError("processing instruction is not well-formed at position " + p.getIndex());
         }
         if (match[1].toLowerCase() === "xml") {
-          return errorHandler2.fatalError("xml declaration is only allowed at the start of the document, but found at position " + p2.getIndex());
+          return errorHandler.fatalError("xml declaration is only allowed at the start of the document, but found at position " + p.getIndex());
         }
-        p2.skip(match[0].length);
+        p.skip(match[0].length);
         return match[0];
       }
       var source = p.getSource();
@@ -5251,16 +5251,16 @@
       if (this.locator) {
         domBuilder.setDocumentLocator(locator);
       }
-      var sax2 = new XMLReader;
-      sax2.errorHandler = domBuilder;
-      sax2.domBuilder = domBuilder;
+      var sax = new XMLReader;
+      sax.errorHandler = domBuilder;
+      sax.domBuilder = domBuilder;
       var isXml = !conventions.isHTMLMimeType(mimeType);
       if (isXml && typeof source !== "string") {
-        sax2.errorHandler.fatalError("source is not a string");
+        sax.errorHandler.fatalError("source is not a string");
       }
-      sax2.parse(this.normalizeLineEndings(String(source)), defaultNSMap, entityMap);
+      sax.parse(this.normalizeLineEndings(String(source)), defaultNSMap, entityMap);
       if (!domBuilder.doc.documentElement) {
-        sax2.errorHandler.fatalError("missing root element");
+        sax.errorHandler.fatalError("missing root element");
       }
       return domBuilder.doc;
     };
@@ -5560,27 +5560,27 @@
           value
         };
       };
-      var _hide = _descriptors ? function(object, key2, value) {
-        return _objectDp.f(object, key2, _propertyDesc(1, value));
-      } : function(object, key2, value) {
-        object[key2] = value;
+      var _hide = _descriptors ? function(object, key, value) {
+        return _objectDp.f(object, key, _propertyDesc(1, value));
+      } : function(object, key, value) {
+        object[key] = value;
         return object;
       };
       var hasOwnProperty = {}.hasOwnProperty;
-      var _has = function(it, key2) {
-        return hasOwnProperty.call(it, key2);
+      var _has = function(it, key) {
+        return hasOwnProperty.call(it, key);
       };
       var id = 0;
       var px = Math.random();
-      var _uid = function(key2) {
-        return "Symbol(".concat(key2 === undefined ? "" : key2, ")_", (++id + px).toString(36));
+      var _uid = function(key) {
+        return "Symbol(".concat(key === undefined ? "" : key, ")_", (++id + px).toString(36));
       };
       var _library = false;
       var _shared = createCommonjsModule(function(module2) {
         var SHARED = "__core-js_shared__";
         var store = _global[SHARED] || (_global[SHARED] = {});
-        (module2.exports = function(key2, value) {
-          return store[key2] || (store[key2] = value !== undefined ? value : {});
+        (module2.exports = function(key, value) {
+          return store[key] || (store[key] = value !== undefined ? value : {});
         })("versions", []).push({
           version: _core.version,
           mode: _library ? "pure" : "global",
@@ -5595,26 +5595,26 @@
         _core.inspectSource = function(it) {
           return _functionToString.call(it);
         };
-        (module2.exports = function(O, key2, val, safe) {
+        (module2.exports = function(O, key, val, safe) {
           var isFunction = typeof val == "function";
           if (isFunction) {
-            _has(val, "name") || _hide(val, "name", key2);
+            _has(val, "name") || _hide(val, "name", key);
           }
-          if (O[key2] === val) {
+          if (O[key] === val) {
             return;
           }
           if (isFunction) {
-            _has(val, SRC) || _hide(val, SRC, O[key2] ? "" + O[key2] : TPL.join(String(key2)));
+            _has(val, SRC) || _hide(val, SRC, O[key] ? "" + O[key] : TPL.join(String(key)));
           }
           if (O === _global) {
-            O[key2] = val;
+            O[key] = val;
           } else if (!safe) {
-            delete O[key2];
-            _hide(O, key2, val);
-          } else if (O[key2]) {
-            O[key2] = val;
+            delete O[key];
+            _hide(O, key, val);
+          } else if (O[key]) {
+            O[key] = val;
           } else {
-            _hide(O, key2, val);
+            _hide(O, key, val);
           }
         })(Function.prototype, TO_STRING, function toString() {
           return typeof this == "function" && this[SRC] || _functionToString.call(this);
@@ -5641,8 +5641,8 @@
               return fn.call(that, a, b);
             };
           case 3:
-            return function(a, b, c2) {
-              return fn.call(that, a, b, c2);
+            return function(a, b, c) {
+              return fn.call(that, a, b, c);
             };
         }
         return function() {
@@ -5650,7 +5650,7 @@
         };
       };
       var PROTOTYPE = "prototype";
-      var $export = function(type, name, source2) {
+      var $export = function(type, name, source) {
         var IS_FORCED = type & $export.F;
         var IS_GLOBAL = type & $export.G;
         var IS_STATIC = type & $export.S;
@@ -5659,22 +5659,22 @@
         var target = IS_GLOBAL ? _global : IS_STATIC ? _global[name] || (_global[name] = {}) : (_global[name] || {})[PROTOTYPE];
         var exports2 = IS_GLOBAL ? _core : _core[name] || (_core[name] = {});
         var expProto = exports2[PROTOTYPE] || (exports2[PROTOTYPE] = {});
-        var key2, own, out, exp;
+        var key, own, out, exp;
         if (IS_GLOBAL) {
-          source2 = name;
+          source = name;
         }
-        for (key2 in source2) {
-          own = !IS_FORCED && target && target[key2] !== undefined;
-          out = (own ? target : source2)[key2];
+        for (key in source) {
+          own = !IS_FORCED && target && target[key] !== undefined;
+          out = (own ? target : source)[key];
           exp = IS_BIND && own ? _ctx(out, _global) : IS_PROTO && typeof out == "function" ? _ctx(Function.call, out) : out;
           if (target) {
-            _redefine(target, key2, out, type & $export.U);
+            _redefine(target, key, out, type & $export.U);
           }
-          if (exports2[key2] != out) {
-            _hide(exports2, key2, exp);
+          if (exports2[key] != out) {
+            _hide(exports2, key, exp);
           }
-          if (IS_PROTO && expProto[key2] != out) {
-            expProto[key2] = out;
+          if (IS_PROTO && expProto[key] != out) {
+            expProto[key] = out;
           }
         }
       };
@@ -5700,9 +5700,9 @@
         return it;
       };
       var _stringAt = function(TO_STRING) {
-        return function(that, pos2) {
+        return function(that, pos) {
           var s = String(_defined(that));
-          var i = _toInteger(pos2);
+          var i = _toInteger(pos);
           var l = s.length;
           var a, b;
           if (i < 0 || i >= l) {
@@ -5714,8 +5714,8 @@
       };
       var $at = _stringAt(false);
       _export(_export.P, "String", {
-        codePointAt: function codePointAt2(pos2) {
-          return $at(this, pos2);
+        codePointAt: function codePointAt(pos) {
+          return $at(this, pos);
         }
       });
       var codePointAt = _core.String.codePointAt;
@@ -5728,7 +5728,7 @@
       var fromCharCode = String.fromCharCode;
       var $fromCodePoint = String.fromCodePoint;
       _export(_export.S + _export.F * (!!$fromCodePoint && $fromCodePoint.length != 1), "String", {
-        fromCodePoint: function fromCodePoint2(x) {
+        fromCodePoint: function fromCodePoint(x) {
           var arguments$1 = arguments;
           var res = [];
           var aLen = arguments.length;
@@ -5754,20 +5754,20 @@
         ID_Continue
       };
       var util = {
-        isSpaceSeparator: function isSpaceSeparator(c2) {
-          return typeof c2 === "string" && unicode.Space_Separator.test(c2);
+        isSpaceSeparator: function isSpaceSeparator(c) {
+          return typeof c === "string" && unicode.Space_Separator.test(c);
         },
-        isIdStartChar: function isIdStartChar(c2) {
-          return typeof c2 === "string" && (c2 >= "a" && c2 <= "z" || c2 >= "A" && c2 <= "Z" || c2 === "$" || c2 === "_" || unicode.ID_Start.test(c2));
+        isIdStartChar: function isIdStartChar(c) {
+          return typeof c === "string" && (c >= "a" && c <= "z" || c >= "A" && c <= "Z" || c === "$" || c === "_" || unicode.ID_Start.test(c));
         },
-        isIdContinueChar: function isIdContinueChar(c2) {
-          return typeof c2 === "string" && (c2 >= "a" && c2 <= "z" || c2 >= "A" && c2 <= "Z" || c2 >= "0" && c2 <= "9" || c2 === "$" || c2 === "_" || c2 === "‌" || c2 === "‍" || unicode.ID_Continue.test(c2));
+        isIdContinueChar: function isIdContinueChar(c) {
+          return typeof c === "string" && (c >= "a" && c <= "z" || c >= "A" && c <= "Z" || c >= "0" && c <= "9" || c === "$" || c === "_" || c === "‌" || c === "‍" || unicode.ID_Continue.test(c));
         },
-        isDigit: function isDigit(c2) {
-          return typeof c2 === "string" && /[0-9]/.test(c2);
+        isDigit: function isDigit(c) {
+          return typeof c === "string" && /[0-9]/.test(c);
         },
-        isHexDigit: function isHexDigit(c2) {
-          return typeof c2 === "string" && /[0-9A-Fa-f]/.test(c2);
+        isHexDigit: function isHexDigit(c) {
+          return typeof c === "string" && /[0-9A-Fa-f]/.test(c);
         }
       };
       var source;
@@ -5779,7 +5779,7 @@
       var token;
       var key;
       var root;
-      var parse = function parse2(text, reviver) {
+      var parse = function parse(text, reviver) {
         source = String(text);
         parseState = "start";
         stack = [];
@@ -5803,12 +5803,12 @@
         if (value != null && typeof value === "object") {
           if (Array.isArray(value)) {
             for (var i = 0;i < value.length; i++) {
-              var key2 = String(i);
-              var replacement = internalize(value, key2, reviver);
+              var key = String(i);
+              var replacement = internalize(value, key, reviver);
               if (replacement === undefined) {
-                delete value[key2];
+                delete value[key];
               } else {
-                Object.defineProperty(value, key2, {
+                Object.defineProperty(value, key, {
                   value: replacement,
                   writable: true,
                   enumerable: true,
@@ -5846,9 +5846,9 @@
         sign = 1;
         for (;; ) {
           c = peek();
-          var token2 = lexStates[lexState]();
-          if (token2) {
-            return token2;
+          var token = lexStates[lexState]();
+          if (token) {
+            return token;
           }
         }
       }
@@ -5858,20 +5858,20 @@
         }
       }
       function read() {
-        var c2 = peek();
-        if (c2 === `
+        var c = peek();
+        if (c === `
 `) {
           line++;
           column = 0;
-        } else if (c2) {
-          column += c2.length;
+        } else if (c) {
+          column += c.length;
         } else {
           column++;
         }
-        if (c2) {
-          pos += c2.length;
+        if (c) {
+          pos += c.length;
         }
-        return c2;
+        return c;
       }
       var lexStates = {
         default: function default$1() {
@@ -6342,17 +6342,17 @@
       }
       function literal(s) {
         for (var i = 0, list = s;i < list.length; i += 1) {
-          var c2 = list[i];
+          var c = list[i];
           var p = peek();
-          if (p !== c2) {
+          if (p !== c) {
             throw invalidChar(read());
           }
           read();
         }
       }
       function escape() {
-        var c2 = peek();
-        switch (c2) {
+        var c = peek();
+        switch (c) {
           case "b":
             read();
             return "\b";
@@ -6413,30 +6413,30 @@
         return read();
       }
       function hexEscape() {
-        var buffer2 = "";
-        var c2 = peek();
-        if (!util.isHexDigit(c2)) {
+        var buffer = "";
+        var c = peek();
+        if (!util.isHexDigit(c)) {
           throw invalidChar(read());
         }
-        buffer2 += read();
-        c2 = peek();
-        if (!util.isHexDigit(c2)) {
+        buffer += read();
+        c = peek();
+        if (!util.isHexDigit(c)) {
           throw invalidChar(read());
         }
-        buffer2 += read();
-        return String.fromCodePoint(parseInt(buffer2, 16));
+        buffer += read();
+        return String.fromCodePoint(parseInt(buffer, 16));
       }
       function unicodeEscape() {
-        var buffer2 = "";
+        var buffer = "";
         var count = 4;
         while (count-- > 0) {
-          var c2 = peek();
-          if (!util.isHexDigit(c2)) {
+          var c = peek();
+          if (!util.isHexDigit(c)) {
             throw invalidChar(read());
           }
-          buffer2 += read();
+          buffer += read();
         }
-        return String.fromCodePoint(parseInt(buffer2, 16));
+        return String.fromCodePoint(parseInt(buffer, 16));
       }
       var parseStates = {
         start: function start() {
@@ -6571,11 +6571,11 @@
           parseState = "afterPropertyValue";
         }
       }
-      function invalidChar(c2) {
-        if (c2 === undefined) {
+      function invalidChar(c) {
+        if (c === undefined) {
           return syntaxError("JSON5: invalid end of input at " + line + ":" + column);
         }
-        return syntaxError("JSON5: invalid character '" + formatChar(c2) + "' at " + line + ":" + column);
+        return syntaxError("JSON5: invalid character '" + formatChar(c) + "' at " + line + ":" + column);
       }
       function invalidEOF() {
         return syntaxError("JSON5: invalid end of input at " + line + ":" + column);
@@ -6584,10 +6584,10 @@
         column -= 5;
         return syntaxError("JSON5: invalid identifier character at " + line + ":" + column);
       }
-      function separatorChar(c2) {
-        console.warn("JSON5: '" + formatChar(c2) + "' in strings is not valid ECMAScript; consider escaping");
+      function separatorChar(c) {
+        console.warn("JSON5: '" + formatChar(c) + "' in strings is not valid ECMAScript; consider escaping");
       }
-      function formatChar(c2) {
+      function formatChar(c) {
         var replacements = {
           "'": "\\'",
           '"': "\\\"",
@@ -6602,14 +6602,14 @@
           "\u2028": "\\u2028",
           "\u2029": "\\u2029"
         };
-        if (replacements[c2]) {
-          return replacements[c2];
+        if (replacements[c]) {
+          return replacements[c];
         }
-        if (c2 < " ") {
-          var hexString = c2.charCodeAt(0).toString(16);
+        if (c < " ") {
+          var hexString = c.charCodeAt(0).toString(16);
           return "\\x" + ("00" + hexString).substring(hexString.length);
         }
-        return c2;
+        return c;
       }
       function syntaxError(message) {
         var err = new SyntaxError(message);
@@ -6617,8 +6617,8 @@
         err.columnNumber = column;
         return err;
       }
-      var stringify = function stringify2(value, replacer, space) {
-        var stack2 = [];
+      var stringify = function stringify(value, replacer, space) {
+        var stack = [];
         var indent = "";
         var propertyList;
         var replacerFunc;
@@ -6660,26 +6660,26 @@
           gap = space.substr(0, 10);
         }
         return serializeProperty("", { "": value });
-        function serializeProperty(key2, holder) {
-          var value2 = holder[key2];
-          if (value2 != null) {
-            if (typeof value2.toJSON5 === "function") {
-              value2 = value2.toJSON5(key2);
-            } else if (typeof value2.toJSON === "function") {
-              value2 = value2.toJSON(key2);
+        function serializeProperty(key, holder) {
+          var value = holder[key];
+          if (value != null) {
+            if (typeof value.toJSON5 === "function") {
+              value = value.toJSON5(key);
+            } else if (typeof value.toJSON === "function") {
+              value = value.toJSON(key);
             }
           }
           if (replacerFunc) {
-            value2 = replacerFunc.call(holder, key2, value2);
+            value = replacerFunc.call(holder, key, value);
           }
-          if (value2 instanceof Number) {
-            value2 = Number(value2);
-          } else if (value2 instanceof String) {
-            value2 = String(value2);
-          } else if (value2 instanceof Boolean) {
-            value2 = value2.valueOf();
+          if (value instanceof Number) {
+            value = Number(value);
+          } else if (value instanceof String) {
+            value = String(value);
+          } else if (value instanceof Boolean) {
+            value = value.valueOf();
           }
-          switch (value2) {
+          switch (value) {
             case null:
               return "null";
             case true:
@@ -6687,18 +6687,18 @@
             case false:
               return "false";
           }
-          if (typeof value2 === "string") {
-            return quoteString(value2, false);
+          if (typeof value === "string") {
+            return quoteString(value, false);
           }
-          if (typeof value2 === "number") {
-            return String(value2);
+          if (typeof value === "number") {
+            return String(value);
           }
-          if (typeof value2 === "object") {
-            return Array.isArray(value2) ? serializeArray(value2) : serializeObject(value2);
+          if (typeof value === "object") {
+            return Array.isArray(value) ? serializeArray(value) : serializeObject(value);
           }
           return;
         }
-        function quoteString(value2) {
+        function quoteString(value) {
           var quotes = {
             "'": 0.1,
             '"': 0.2
@@ -6718,30 +6718,30 @@
             "\u2029": "\\u2029"
           };
           var product = "";
-          for (var i2 = 0;i2 < value2.length; i2++) {
-            var c2 = value2[i2];
-            switch (c2) {
+          for (var i = 0;i < value.length; i++) {
+            var c = value[i];
+            switch (c) {
               case "'":
               case '"':
-                quotes[c2]++;
-                product += c2;
+                quotes[c]++;
+                product += c;
                 continue;
               case "\x00":
-                if (util.isDigit(value2[i2 + 1])) {
+                if (util.isDigit(value[i + 1])) {
                   product += "\\x00";
                   continue;
                 }
             }
-            if (replacements[c2]) {
-              product += replacements[c2];
+            if (replacements[c]) {
+              product += replacements[c];
               continue;
             }
-            if (c2 < " ") {
-              var hexString = c2.charCodeAt(0).toString(16);
+            if (c < " ") {
+              var hexString = c.charCodeAt(0).toString(16);
               product += "\\x" + ("00" + hexString).substring(hexString.length);
               continue;
             }
-            product += c2;
+            product += c;
           }
           var quoteChar = quote || Object.keys(quotes).reduce(function(a, b) {
             return quotes[a] < quotes[b] ? a : b;
@@ -6749,20 +6749,20 @@
           product = product.replace(new RegExp(quoteChar, "g"), replacements[quoteChar]);
           return quoteChar + product + quoteChar;
         }
-        function serializeObject(value2) {
-          if (stack2.indexOf(value2) >= 0) {
+        function serializeObject(value) {
+          if (stack.indexOf(value) >= 0) {
             throw TypeError("Converting circular structure to JSON5");
           }
-          stack2.push(value2);
+          stack.push(value);
           var stepback = indent;
           indent = indent + gap;
-          var keys = propertyList || Object.keys(value2);
+          var keys = propertyList || Object.keys(value);
           var partial = [];
-          for (var i2 = 0, list2 = keys;i2 < list2.length; i2 += 1) {
-            var key2 = list2[i2];
-            var propertyString = serializeProperty(key2, value2);
+          for (var i = 0, list = keys;i < list.length; i += 1) {
+            var key = list[i];
+            var propertyString = serializeProperty(key, value);
             if (propertyString !== undefined) {
-              var member = serializeKey(key2) + ":";
+              var member = serializeKey(key) + ":";
               if (gap !== "") {
                 member += " ";
               }
@@ -6787,35 +6787,35 @@
 ` + stepback + "}";
             }
           }
-          stack2.pop();
+          stack.pop();
           indent = stepback;
           return final;
         }
-        function serializeKey(key2) {
-          if (key2.length === 0) {
-            return quoteString(key2, true);
+        function serializeKey(key) {
+          if (key.length === 0) {
+            return quoteString(key, true);
           }
-          var firstChar = String.fromCodePoint(key2.codePointAt(0));
+          var firstChar = String.fromCodePoint(key.codePointAt(0));
           if (!util.isIdStartChar(firstChar)) {
-            return quoteString(key2, true);
+            return quoteString(key, true);
           }
-          for (var i2 = firstChar.length;i2 < key2.length; i2++) {
-            if (!util.isIdContinueChar(String.fromCodePoint(key2.codePointAt(i2)))) {
-              return quoteString(key2, true);
+          for (var i = firstChar.length;i < key.length; i++) {
+            if (!util.isIdContinueChar(String.fromCodePoint(key.codePointAt(i)))) {
+              return quoteString(key, true);
             }
           }
-          return key2;
+          return key;
         }
-        function serializeArray(value2) {
-          if (stack2.indexOf(value2) >= 0) {
+        function serializeArray(value) {
+          if (stack.indexOf(value) >= 0) {
             throw TypeError("Converting circular structure to JSON5");
           }
-          stack2.push(value2);
+          stack.push(value);
           var stepback = indent;
           indent = indent + gap;
           var partial = [];
-          for (var i2 = 0;i2 < value2.length; i2++) {
-            var propertyString = serializeProperty(String(i2), value2);
+          for (var i = 0;i < value.length; i++) {
+            var propertyString = serializeProperty(String(i), value);
             partial.push(propertyString !== undefined ? propertyString : "null");
           }
           var final;
@@ -6834,7 +6834,7 @@
 ` + stepback + "]";
             }
           }
-          stack2.pop();
+          stack.pop();
           indent = stepback;
           return final;
         }
@@ -7256,7 +7256,8 @@
   var SHIFT_LEFT_32 = (1 << 16) * (1 << 16);
   var SHIFT_RIGHT_32 = 1 / SHIFT_LEFT_32;
   var TEXT_DECODER_MIN_LENGTH = 12;
-  var utf8TextDecoder = typeof TextDecoder === "undefined" ? null : new TextDecoder("utf-8");
+  var TEXT_DECODER_MIN_LENGTH_NON_ASCII = 32;
+  var utf8TextDecoder = new TextDecoder;
   var PBF_VARINT = 0;
   var PBF_FIXED64 = 1;
   var PBF_BYTES = 2;
@@ -7335,6 +7336,8 @@
     }
     readSVarint() {
       const num = this.readVarint();
+      if (num < 4294967296)
+        return num >>> 1 ^ -(num & 1);
       return num % 2 === 1 ? (num + 1) / -2 : num / 2;
     }
     readBoolean() {
@@ -7344,7 +7347,8 @@
       const end = this.readVarint() + this.pos;
       const pos = this.pos;
       this.pos = end;
-      if (end - pos >= TEXT_DECODER_MIN_LENGTH && utf8TextDecoder) {
+      const len = end - pos;
+      if (len >= (this.buf[pos] < 128 ? TEXT_DECODER_MIN_LENGTH : TEXT_DECODER_MIN_LENGTH_NON_ASCII)) {
         return utf8TextDecoder.decode(this.buf.subarray(pos, end));
       }
       return readUtf8(this.buf, pos, end);
@@ -7356,8 +7360,26 @@
     }
     readPackedVarint(arr = [], isSigned) {
       const end = this.readPackedEnd();
-      while (this.pos < end)
+      const buf = this.buf;
+      let pos = this.pos;
+      while (pos < end) {
+        const b0 = buf[pos];
+        if (b0 < 128) {
+          arr.push(b0);
+          pos++;
+          continue;
+        }
+        const b1 = buf[pos + 1];
+        if (b1 < 128) {
+          arr.push(b0 & 127 | b1 << 7);
+          pos += 2;
+          continue;
+        }
+        this.pos = pos;
         arr.push(this.readVarint(isSigned));
+        pos = this.pos;
+      }
+      this.pos = pos;
       return arr;
     }
     readPackedSVarint(arr = []) {
@@ -7469,66 +7491,227 @@
   }
   function readUtf8(buf, pos, end) {
     let str = "";
-    let i = pos;
-    while (i < end) {
-      const b0 = buf[i];
-      let c = null;
-      let bytesPerSequence = b0 > 239 ? 4 : b0 > 223 ? 3 : b0 > 191 ? 2 : 1;
-      if (i + bytesPerSequence > end)
-        break;
-      let b1, b2, b3;
-      if (bytesPerSequence === 1) {
-        if (b0 < 128) {
-          c = b0;
+    for (let i = pos;i < end; i++) {
+      let c = buf[i];
+      if (c > 127) {
+        const b1 = buf[i + 1] ^ 128;
+        const b2 = buf[i + 2] ^ 128;
+        if (c >= 194 && c < 224 && b1 < 64 && i + 1 < end) {
+          c = (c & 31) << 6 | b1;
+          i++;
+        } else if ((c & 240) === 224 && b1 < 64 && b2 < 64 && i + 2 < end && (c = (c & 15) << 12 | b1 << 6 | b2) >= 2048 && (c < 55296 || c > 57343)) {
+          i += 2;
+        } else {
+          return utf8TextDecoder.decode(buf.subarray(pos, end));
         }
-      } else if (bytesPerSequence === 2) {
-        b1 = buf[i + 1];
-        if ((b1 & 192) === 128) {
-          c = (b0 & 31) << 6 | b1 & 63;
-          if (c <= 127) {
-            c = null;
-          }
-        }
-      } else if (bytesPerSequence === 3) {
-        b1 = buf[i + 1];
-        b2 = buf[i + 2];
-        if ((b1 & 192) === 128 && (b2 & 192) === 128) {
-          c = (b0 & 15) << 12 | (b1 & 63) << 6 | b2 & 63;
-          if (c <= 2047 || c >= 55296 && c <= 57343) {
-            c = null;
-          }
-        }
-      } else if (bytesPerSequence === 4) {
-        b1 = buf[i + 1];
-        b2 = buf[i + 2];
-        b3 = buf[i + 3];
-        if ((b1 & 192) === 128 && (b2 & 192) === 128 && (b3 & 192) === 128) {
-          c = (b0 & 15) << 18 | (b1 & 63) << 12 | (b2 & 63) << 6 | b3 & 63;
-          if (c <= 65535 || c >= 1114112) {
-            c = null;
-          }
-        }
-      }
-      if (c === null) {
-        c = 65533;
-        bytesPerSequence = 1;
-      } else if (c > 65535) {
-        c -= 65536;
-        str += String.fromCharCode(c >>> 10 & 1023 | 55296);
-        c = 56320 | c & 1023;
       }
       str += String.fromCharCode(c);
-      i += bytesPerSequence;
     }
     return str;
   }
 
+  // modules/data/parsers/GeoJSONStreamSplitter.ts
+  var FEATURES_KEY = [102, 101, 97, 116, 117, 114, 101, 115];
+  var QUOTE = 34;
+  var BACKSLASH = 92;
+  var OPEN_BRACE = 123;
+  var CLOSE_BRACE = 125;
+  var OPEN_BRACKET = 91;
+  var CLOSE_BRACKET = 93;
+  var COMMA = 44;
+
+  class GeoJSONStreamSplitter {
+    _depth;
+    _inString;
+    _escaped;
+    _state;
+    _key;
+    _inKey;
+    _keyTooLong;
+    _partial;
+    _inFeature;
+    _ready;
+    _chunks;
+    _count;
+    constructor() {
+      this._depth = 0;
+      this._inString = false;
+      this._escaped = false;
+      this._state = "before";
+      this._key = [];
+      this._inKey = false;
+      this._keyTooLong = false;
+      this._partial = [];
+      this._inFeature = false;
+      this._ready = [];
+      this._chunks = [];
+      this._count = 0;
+    }
+    get numReady() {
+      return this._ready.length;
+    }
+    get count() {
+      return this._count;
+    }
+    get isFeatureCollection() {
+      return this._state !== "before";
+    }
+    get isDone() {
+      return this._state === "after";
+    }
+    push(chunk) {
+      if (this._state === "after" || !chunk.length)
+        return;
+      this._chunks?.push(chunk);
+      const n = chunk.length;
+      let start = this._inFeature ? 0 : -1;
+      let i = 0;
+      while (i < n) {
+        if (this._inString) {
+          if (this._escaped) {
+            this._escaped = false;
+            this._addKeyByte(chunk[i]);
+            i++;
+            continue;
+          }
+          const quote = chunk.indexOf(QUOTE, i);
+          const end = quote === -1 ? n : quote;
+          let backslashes = 0;
+          for (let j = end - 1;j >= i && chunk[j] === BACKSLASH; j--)
+            backslashes++;
+          if (this._inKey) {
+            for (let j = i;j < end; j++)
+              this._addKeyByte(chunk[j]);
+          }
+          if (quote === -1) {
+            this._escaped = backslashes % 2 === 1;
+            i = n;
+          } else if (backslashes % 2 === 1) {
+            this._addKeyByte(QUOTE);
+            i = quote + 1;
+          } else {
+            this._inString = false;
+            this._inKey = false;
+            i = quote + 1;
+          }
+          continue;
+        }
+        const c = chunk[i];
+        if (c === QUOTE) {
+          this._inString = true;
+          if (this._depth === 1 && this._state === "before") {
+            this._key.length = 0;
+            this._keyTooLong = false;
+            this._inKey = true;
+          }
+        } else if (c === OPEN_BRACE || c === OPEN_BRACKET) {
+          if (this._state === "before" && this._depth === 1 && c === OPEN_BRACKET && this._isFeaturesKey()) {
+            this._state = "features";
+            this._chunks = null;
+          } else if (this._state === "features" && this._depth === 2 && c === OPEN_BRACE) {
+            this._inFeature = true;
+            start = i;
+          }
+          this._depth++;
+        } else if (c === CLOSE_BRACE || c === CLOSE_BRACKET) {
+          this._depth--;
+          if (this._state === "features") {
+            if (this._depth === 2 && this._inFeature) {
+              this._partial.push(chunk.subarray(start, i + 1));
+              this._addReady();
+              this._inFeature = false;
+              start = -1;
+            } else if (this._depth === 1) {
+              this._state = "after";
+              return;
+            }
+          }
+        }
+        i++;
+      }
+      if (this._inFeature) {
+        this._partial.push(chunk.subarray(start === -1 ? 0 : start));
+      }
+    }
+    takeBatch(max = Infinity) {
+      const count = Math.min(max, this._ready.length);
+      if (count <= 0)
+        return null;
+      const taken = this._ready.splice(0, count);
+      let size = 2 + (count - 1);
+      for (const feature of taken)
+        size += feature.length;
+      const bytes = new Uint8Array(size);
+      let offset = 0;
+      bytes[offset++] = OPEN_BRACKET;
+      for (let k = 0;k < count; k++) {
+        if (k)
+          bytes[offset++] = COMMA;
+        bytes.set(taken[k], offset);
+        offset += taken[k].length;
+      }
+      bytes[offset] = CLOSE_BRACKET;
+      return { bytes, count };
+    }
+    wholeBytes() {
+      if (!this._chunks)
+        return null;
+      let size = 0;
+      for (const chunk of this._chunks)
+        size += chunk.length;
+      const bytes = new Uint8Array(size);
+      let offset = 0;
+      for (const chunk of this._chunks) {
+        bytes.set(chunk, offset);
+        offset += chunk.length;
+      }
+      return bytes;
+    }
+    _addKeyByte(byte) {
+      if (!this._inKey)
+        return;
+      if (this._key.length >= FEATURES_KEY.length) {
+        this._inKey = false;
+        this._keyTooLong = true;
+        return;
+      }
+      this._key.push(byte);
+    }
+    _isFeaturesKey() {
+      const key = this._key;
+      if (this._keyTooLong || key.length !== FEATURES_KEY.length)
+        return false;
+      for (let k = 0;k < key.length; k++) {
+        if (key[k] !== FEATURES_KEY[k])
+          return false;
+      }
+      return true;
+    }
+    _addReady() {
+      const parts = this._partial;
+      let feature;
+      if (parts.length === 1) {
+        feature = parts[0];
+      } else {
+        let size = 0;
+        for (const part of parts)
+          size += part.length;
+        feature = new Uint8Array(size);
+        let offset = 0;
+        for (const part of parts) {
+          feature.set(part, offset);
+          offset += part.length;
+        }
+      }
+      this._partial = [];
+      this._ready.push(feature);
+      this._count++;
+    }
+  }
   // modules/data/parsers/OsmJSONParser.ts
   class OsmJSONParser {
-    _seen;
     types;
     constructor() {
-      this._seen = new Set;
       this._parseNode = this._parseNode.bind(this);
       this._parseWay = this._parseWay.bind(this);
       this._parseRelation = this._parseRelation.bind(this);
@@ -7555,14 +7738,10 @@
         "bounds"
       ]);
     }
-    reset() {
-      this._seen.clear();
-    }
     parse(content, options = {}) {
       if (!content) {
         throw new Error("No content");
       }
-      const skipSeen = options.skipSeen ?? true;
       let filter;
       if (options.filter instanceof Set) {
         filter = options.filter;
@@ -7571,7 +7750,7 @@
       } else {
         filter = this.types;
       }
-      const results = { osm: {}, data: [], seenIDs: new Set };
+      const results = { osm: {}, data: [] };
       const json = typeof content === "string" ? JSON.parse(content) : content;
       if (!isObject(json)) {
         throw new Error("No JSON");
@@ -7628,24 +7807,16 @@
           let id;
           if (obj.type === "node" && filter.has("node")) {
             id = "n" + obj.id;
-            results.seenIDs.add(id);
             parser = this._parseNode;
           } else if (obj.type === "way" && filter.has("way")) {
             id = "w" + obj.id;
-            results.seenIDs.add(id);
             parser = this._parseWay;
           } else if (obj.type === "relation" && filter.has("relation")) {
             id = "r" + obj.id;
-            results.seenIDs.add(id);
             parser = this._parseRelation;
           }
           if (!parser || !id)
             continue;
-          if (skipSeen) {
-            if (this._seen.has(id))
-              continue;
-            this._seen.add(id);
-          }
           const parsed = parser(obj, id);
           if (parsed) {
             results.data.push(parsed);
@@ -7656,11 +7827,6 @@
       if (changesets.length && filter.has("changeset")) {
         for (const obj of changesets) {
           const id = "c" + obj.id;
-          if (skipSeen) {
-            if (this._seen.has(id))
-              continue;
-            this._seen.add(id);
-          }
           const parsed = this._parseChangeset(obj, id);
           if (parsed) {
             results.data.push(parsed);
@@ -7671,11 +7837,6 @@
       if (users.length && filter.has("user")) {
         for (const obj of users) {
           const id = "user" + obj.id;
-          if (skipSeen) {
-            if (this._seen.has(id))
-              continue;
-            this._seen.add(id);
-          }
           const parsed = this._parseUser(obj, id);
           if (parsed) {
             results.data.push(parsed);
@@ -7873,10 +8034,8 @@
   var import_xmldom = __toESM(require_lib(), 1);
 
   class OsmXMLParser {
-    _seen;
     types;
     constructor() {
-      this._seen = new Set;
       this._parseNode = this._parseNode.bind(this);
       this._parseWay = this._parseWay.bind(this);
       this._parseRelation = this._parseRelation.bind(this);
@@ -7904,14 +8063,10 @@
         "bounds"
       ]);
     }
-    reset() {
-      this._seen.clear();
-    }
     parse(content, options = {}) {
       if (!content) {
         throw new Error("No content");
       }
-      const skipSeen = options.skipSeen ?? true;
       let filter;
       if (options.filter instanceof Set) {
         filter = options.filter;
@@ -7920,7 +8075,7 @@
       } else {
         filter = this.types;
       }
-      const results = { osm: {}, data: [], seenIDs: new Set };
+      const results = { osm: {}, data: [] };
       const xml = typeof content === "string" ? new import_xmldom.DOMParser().parseFromString(content.trimStart(), "application/xml") : content;
       if (!xml?.childNodes) {
         throw new Error("No XML");
@@ -7941,19 +8096,15 @@
         let id;
         if (child.nodeName === "node" && filter.has("node")) {
           id = "n" + child.getAttribute("id");
-          results.seenIDs.add(id);
           parser = this._parseNode;
         } else if (child.nodeName === "way" && filter.has("way")) {
           id = "w" + child.getAttribute("id");
-          results.seenIDs.add(id);
           parser = this._parseWay;
         } else if (child.nodeName === "relation" && filter.has("relation")) {
           id = "r" + child.getAttribute("id");
-          results.seenIDs.add(id);
           parser = this._parseRelation;
         } else if (child.nodeName === "changeset" && filter.has("changeset")) {
           id = "c" + child.getAttribute("id");
-          results.seenIDs.add(id);
           parser = this._parseChangeset;
         } else if (child.nodeName === "note" && filter.has("note")) {
           id = "note" + child.getElementsByTagName("id")[0]?.textContent;
@@ -7974,11 +8125,6 @@
         }
         if (!parser)
           continue;
-        if (skipSeen && id !== undefined) {
-          if (this._seen.has(id))
-            continue;
-          this._seen.add(id);
-        }
         const parsed = parser(child, id ?? "");
         if (parsed) {
           results.data.push(parsed);
@@ -8472,16 +8618,11 @@
     const [x, y, z] = tileXYZ;
     return fetchEnvelope(fetch, url, { ...init, signal }, async (response) => decodeMVT(await utilFetchResponse(response), x, y, z));
   }
-  function reset(_data, _signal) {
-    osmJsonParser.reset();
-    osmXmlParser.reset();
-  }
   var networkListeners = {
     "network:fetchAndParse": fetchAndParse,
     "network:fetchAndParseMVT": fetchAndParseMVT,
     "network:fetchAndParseOsmJson": fetchAndParseOsmJson,
-    "network:fetchAndParseOsmXml": fetchAndParseOsmXml,
-    "network:reset": reset
+    "network:fetchAndParseOsmXml": fetchAndParseOsmXml
   };
 
   // modules/core/index.worker.ts
@@ -8489,21 +8630,235 @@
     ...networkListeners
   };
 
+  // modules/util/transfer.ts
+  var TRANSFER = Symbol("transfer");
+
+  // modules/lib/RapidDataset.worker.ts
+  var streams = new Map;
+  async function streamOpen(data) {
+    const { streamID, blob, url } = data;
+    let stream;
+    let totalBytes = 0;
+    if (blob) {
+      stream = blob.stream();
+      totalBytes = blob.size;
+    } else if (url) {
+      const response = await fetch(url);
+      if (!response.ok || !response.body) {
+        throw new Error(`${response.status} ${response.statusText}`);
+      }
+      stream = response.body;
+      if (!response.headers.get("content-encoding")) {
+        totalBytes = Number(response.headers.get("content-length")) || 0;
+      }
+    } else {
+      throw new Error("No file or url");
+    }
+    streams.set(streamID, {
+      reader: stream.getReader(),
+      splitter: new GeoJSONStreamSplitter,
+      bytesRead: 0,
+      totalBytes,
+      isRead: false
+    });
+    return { totalBytes };
+  }
+  async function streamNext(data) {
+    const { streamID, maxFeatures } = data;
+    const stream = streams.get(streamID);
+    if (!stream)
+      throw new Error(`No stream ${streamID}`);
+    const splitter = stream.splitter;
+    while (!stream.isRead && splitter.numReady < maxFeatures) {
+      const { value, done } = await stream.reader.read();
+      if (done) {
+        stream.isRead = true;
+      } else {
+        stream.bytesRead += value.length;
+        splitter.push(value);
+        if (splitter.isDone) {
+          stream.isRead = true;
+          stream.reader.cancel().catch(() => {});
+        }
+      }
+    }
+    const result = {
+      count: 0,
+      bytesRead: stream.bytesRead,
+      totalBytes: stream.totalBytes,
+      done: false
+    };
+    const batch = splitter.takeBatch(maxFeatures);
+    if (batch) {
+      result.bytes = batch.bytes;
+      result.count = batch.count;
+    }
+    if (stream.isRead && !splitter.numReady) {
+      result.done = true;
+      if (!splitter.isFeatureCollection) {
+        result.whole = splitter.wholeBytes() ?? undefined;
+      }
+    }
+    const transfer = [result.bytes?.buffer, result.whole?.buffer].filter(Boolean);
+    if (transfer.length)
+      result[TRANSFER] = transfer;
+    return result;
+  }
+  function streamClose(data) {
+    const { streamID } = data;
+    const stream = streams.get(streamID);
+    if (!stream)
+      return;
+    streams.delete(streamID);
+    if (!stream.isRead) {
+      stream.reader.cancel().catch(() => {});
+    }
+  }
+  var rapidDatasetListeners = {
+    "geojson:streamOpen": streamOpen,
+    "geojson:streamNext": streamNext,
+    "geojson:streamClose": streamClose
+  };
+
+  // modules/lib/index.worker.ts
+  var libListeners = {
+    ...rapidDatasetListeners
+  };
+
+  // modules/data/parsers/packElements.ts
+  var OWN_KEYS = new Set(["type", "id", "tags", "loc", "nodes", "members"]);
+  var TYPES = ["node", "way", "relation"];
+  function packElements(data) {
+    const strings = [];
+    const stringIDs = new Map;
+    const str = (s) => {
+      let i = stringIDs.get(s);
+      if (i === undefined) {
+        i = strings.length;
+        strings.push(s);
+        stringIDs.set(s, i);
+      }
+      return i;
+    };
+    const rest = [];
+    const types = [];
+    const ids = [];
+    const locs = [];
+    const tagEnds = [];
+    const tags = [];
+    const propEnds = [];
+    const propKeys = [];
+    const propKinds = [];
+    const propValues = [];
+    const nodeEnds = [];
+    const nodes = [];
+    const memberEnds = [];
+    const members = [];
+    for (const d of data) {
+      const type = TYPES.indexOf(d.type);
+      if (type === -1) {
+        rest.push(d);
+        continue;
+      }
+      const element = d;
+      types.push(type);
+      ids.push(str(element.id));
+      for (const [k, v] of Object.entries(element.tags ?? {})) {
+        if (typeof v !== "string")
+          return null;
+        tags.push(str(k), str(v));
+      }
+      tagEnds.push(tags.length >> 1);
+      for (const [k, v] of Object.entries(element)) {
+        if (OWN_KEYS.has(k) || v === undefined)
+          continue;
+        propKeys.push(str(k));
+        if (typeof v === "string") {
+          propKinds.push(0);
+          propValues.push(str(v));
+        } else if (typeof v === "number") {
+          propKinds.push(1);
+          propValues.push(v);
+        } else if (typeof v === "boolean") {
+          propKinds.push(v ? 2 : 3);
+          propValues.push(0);
+        } else if (v instanceof Date) {
+          propKinds.push(4);
+          propValues.push(v.getTime());
+        } else {
+          return null;
+        }
+      }
+      propEnds.push(propKeys.length);
+      if (type === 0) {
+        const loc = element.loc;
+        if (typeof loc?.[0] !== "number" || typeof loc[1] !== "number")
+          return null;
+        locs.push(loc[0], loc[1]);
+      } else if (type === 1) {
+        for (const nodeID of element.nodes) {
+          nodes.push(str(nodeID));
+        }
+        nodeEnds.push(nodes.length);
+      } else {
+        for (const member of element.members) {
+          members.push(str(member.id), str(member.type), str(member.role));
+        }
+        memberEnds.push(members.length / 3);
+      }
+    }
+    const stringEnds = new Uint32Array(strings.length);
+    let end = 0;
+    for (let i = 0;i < strings.length; i++) {
+      end += strings[i].length;
+      stringEnds[i] = end;
+    }
+    const packed = {
+      strings: strings.join(""),
+      stringEnds,
+      types: Uint8Array.from(types),
+      ids: Uint32Array.from(ids),
+      locs: Float64Array.from(locs),
+      tagEnds: Uint32Array.from(tagEnds),
+      tags: Uint32Array.from(tags),
+      propEnds: Uint32Array.from(propEnds),
+      propKeys: Uint32Array.from(propKeys),
+      propKinds: Uint8Array.from(propKinds),
+      propValues: Float64Array.from(propValues),
+      nodeEnds: Uint32Array.from(nodeEnds),
+      nodes: Uint32Array.from(nodes),
+      memberEnds: Uint32Array.from(memberEnds),
+      members: Uint32Array.from(members)
+    };
+    return { packed, rest };
+  }
+  function packedBuffers(packed) {
+    const buffers = [];
+    for (const value of Object.values(packed)) {
+      if (ArrayBuffer.isView(value))
+        buffers.push(value.buffer);
+    }
+    return buffers;
+  }
+
   // modules/services/OsmService.worker.ts
   var osmJsonParser2 = new OsmJSONParser;
   var osmXmlParser2 = new OsmXMLParser;
   async function fetchAndParse2(data, signal) {
     const { url, init, format, parserOptions } = data;
     const parser = format === "json" ? osmJsonParser2 : osmXmlParser2;
-    return fetchEnvelope(fetch, url, { ...init, signal }, async (response) => parser.parse(await utilFetchResponse(response), parserOptions));
-  }
-  function reset2(_data, _signal) {
-    osmJsonParser2.reset();
-    osmXmlParser2.reset();
+    const env = await fetchEnvelope(fetch, url, { ...init, signal }, async (response) => parser.parse(await utilFetchResponse(response), parserOptions));
+    const result = env.ok ? env.value : undefined;
+    const packing = result ? packElements(result.data) : null;
+    if (result && packing) {
+      result.data = packing.rest;
+      result.packed = packing.packed;
+      env[TRANSFER] = packedBuffers(packing.packed);
+    }
+    return env;
   }
   var osmServiceListeners = {
-    "osmService:fetchAndParse": fetchAndParse2,
-    "osmService:reset": reset2
+    "osmService:fetchAndParse": fetchAndParse2
   };
 
   // modules/services/index.worker.ts
@@ -8518,16 +8873,16 @@
     listeners.set(listenerID, listener);
   }
   registerListener("ping", (data) => data);
-  var available = { ...coreListeners, ...serviceListeners };
+  var available = { ...coreListeners, ...libListeners, ...serviceListeners };
   for (const [listenerID, listener] of Object.entries(available)) {
     registerListener(listenerID, listener);
   }
   self.onmessage = async (event) => {
     const msg = event.data;
     if (msg.type === "cancel") {
-      const controller2 = activeControllers.get(msg.id);
-      if (controller2)
-        controller2.abort();
+      const controller = activeControllers.get(msg.id);
+      if (controller)
+        controller.abort();
       activeControllers.delete(msg.id);
       return;
     }
@@ -8542,7 +8897,8 @@
     }
     try {
       const result = await listener(data, controller.signal);
-      self.postMessage({ id, result });
+      const transfer = result?.[TRANSFER] ?? [];
+      self.postMessage({ id, result }, { transfer });
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
       self.postMessage({ id, error: message });
@@ -8552,5 +8908,5 @@
   };
 })();
 
-//# debugId=E140C82214117D7764756E2164756E21
+//# debugId=8E00217B0194D3DA64756E2164756E21
 //# sourceMappingURL=rapid-worker.js.map
